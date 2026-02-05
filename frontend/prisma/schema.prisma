@@ -1,0 +1,73 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  children  Child[]
+  
+  @@map("users")
+}
+
+model Child {
+  id              String   @id @default(cuid())
+  name            String
+  birthDatetime   DateTime
+  birthCity       String
+  birthLatitude   Float
+  birthLongitude  Float
+  birthTimezone   String
+  hasExactTime    Boolean  @default(true)
+  userId          String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chartData       ChartData?
+  interpretations Interpretation[]
+  
+  @@index([userId])
+  @@map("children")
+}
+
+model ChartData {
+  id             String   @id @default(cuid())
+  childId        String   @unique
+  rawPositions   Json     // Planetary positions from Swiss Ephemeris
+  houses         Json     // House cusps and signs
+  aspects        Json     // Major aspects between planets
+  risingSign     String
+  chartSvg       String?  @db.Text
+  calculatedAt   DateTime @default(now())
+  
+  child          Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  
+  @@map("chart_data")
+}
+
+model Interpretation {
+  id          String   @id @default(cuid())
+  childId     String
+  category    String   // learning, emotional, behavioral, cognitive
+  agePhase    String   // early_childhood, primary_years, preteen, teen
+  content     Json     // Structured AI output
+  tokenCount  Int      @default(0)
+  generatedAt DateTime @default(now())
+  
+  child       Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  
+  @@index([childId, category, agePhase])
+  @@map("interpretations")
+}
